@@ -29,7 +29,7 @@ for (size_t i = 0; i < prisma_tokens_count(tokens); i++)
 prisma_tokens_free(tokens);
 prisma_highlighter_free(highlighter);
 ```
-A highlighter can be used from several threads at once. Each call has a budget of regex backtracks in proportion to the text, and the text past where it runs out stays plain, so no input can stall it. The `prohibit-unsafe` feature, on by default, keeps regress off its unsafe code.
+A highlighter can be used from several threads at once. Each call has a budget of regex backtracks in proportion to the text, and the text past where it runs out stays plain, so no input can stall it. The `prohibit-unsafe` feature, on by default, keeps regress off its unsafe code. The crate builds without std with `--no-default-features --features alloc,prohibit-unsafe`; a library that wraps it that way supplies its own allocator and panic handler.
 
 regress comes from the `telegram` branch of [UnigramDev/regress](https://github.com/UnigramDev/regress) until its changes are released.
 

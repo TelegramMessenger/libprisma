@@ -1,4 +1,6 @@
 use crate::Highlighter;
+use alloc::string::String;
+use alloc::vec::Vec;
 use crate::grammar::Grammar;
 use regress::BudgetedMatch;
 

@@ -12,10 +12,14 @@ publish = false
 # with an assertion or a keyword list, and property escapes made optional so their tables can stay
 # out of the binary (pending as ridiculousfish/regress #223, #224, #225), and a backtrack budget
 # that one tokenize call shares across its searches.
-regress = { git = "https://github.com/UnigramDev/regress", rev = "7c02c03a8a8c2fbddb74c167f15c3875247ebb69", default-features = false, features = ["std"] }
+regress = { git = "https://github.com/UnigramDev/regress", rev = "7c02c03a8a8c2fbddb74c167f15c3875247ebb69", default-features = false }
+once_cell = { version = "1.21", default-features = false, features = ["race", "alloc"], optional = true }
 
 [features]
-default = ["prohibit-unsafe"]
+default = ["std", "prohibit-unsafe"]
+std = ["regress/std"]
+# Builds without std, with `--no-default-features --features alloc`.
+alloc = ["regress/alloc", "dep:once_cell"]
 # The C functions declared in include/prisma.h.
 c-api = []
 # Keeps regress off its unsafe code; memchr, which it searches with, keeps its own. With it, real

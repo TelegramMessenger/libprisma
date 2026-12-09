@@ -1,7 +1,10 @@
 // The functions declared in include/prisma.h. A panic cannot unwind out of them: an `extern "C"`
 // function aborts instead.
 use crate::{Highlighter, Token};
-use std::ptr;
+use alloc::boxed::Box;
+use alloc::vec;
+use alloc::vec::Vec;
+use core::ptr;
 
 #[repr(C)]
 pub struct PrismaStr {
@@ -49,7 +52,7 @@ unsafe fn bytes<'a>(data: *const u8, length: usize) -> &'a [u8] {
     if length == 0 || data.is_null() {
         &[]
     } else {
-        unsafe { std::slice::from_raw_parts(data, length) }
+        unsafe { core::slice::from_raw_parts(data, length) }
     }
 }
 
@@ -93,7 +96,7 @@ pub unsafe extern "C" fn prisma_tokenize(
 
     // Offsets are into the bytes the caller passed, so text that is not UTF-8 cannot be
     // converted first: it is left as one text token.
-    let tokens = match (std::str::from_utf8(text), std::str::from_utf8(language)) {
+    let tokens = match (core::str::from_utf8(text), core::str::from_utf8(language)) {
         (Ok(text), Ok(language)) => highlighter.tokenize(text, language),
         _ => vec![Token {
             start: 0,
@@ -182,7 +185,7 @@ pub unsafe extern "C" fn prisma_language_name(
 ) -> PrismaStr {
     let highlighter = unsafe { &*highlighter };
     let language = unsafe { bytes(language, length) };
-    match std::str::from_utf8(language) {
+    match core::str::from_utf8(language) {
         Ok(language) => PrismaStr::new(highlighter.language_name(language)),
         Err(_) => PrismaStr {
             data: language.as_ptr(),

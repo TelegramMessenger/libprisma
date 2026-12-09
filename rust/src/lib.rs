@@ -1,7 +1,13 @@
 //! Prism.js syntax highlighting over the grammars in `grammars.dat`, with regress for the
 //! regular expressions.
 
+#![cfg_attr(not(feature = "std"), no_std)]
 #![deny(unsafe_code)]
+
+#[cfg(not(any(feature = "std", feature = "alloc")))]
+compile_error!("libprisma needs the `std` feature, or `alloc` to build without std.");
+
+extern crate alloc;
 
 #[cfg(feature = "c-api")]
 #[allow(unsafe_code)]
@@ -10,8 +16,11 @@ mod engine;
 mod grammar;
 
 use engine::{Kind, NodeId};
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+use core::fmt;
 use grammar::Grammars;
-use std::fmt;
 
 /// The grammars, loaded once and shared: every method takes `&self`, and a highlighter can be
 /// used from several threads at once.
@@ -28,7 +37,7 @@ impl fmt::Display for Error {
     }
 }
 
-impl std::error::Error for Error {}
+impl core::error::Error for Error {}
 
 /// One token of a tokenized text. The tokens of a text are in document order, each followed by
 /// its descendants, and those at any one level cover the text they are in without gaps.

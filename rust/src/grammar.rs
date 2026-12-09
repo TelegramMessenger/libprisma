@@ -1,7 +1,15 @@
+use alloc::collections::BTreeMap;
+use alloc::collections::btree_map::Entry;
+use alloc::format;
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
 use regress::{Flags, Regex};
-use std::collections::HashMap;
-use std::collections::hash_map::Entry;
-use std::sync::OnceLock;
+
+#[cfg(feature = "std")]
+type Compiled = std::sync::OnceLock<Option<Regex>>;
+// Two threads may both compile a pattern the first time; one result is kept.
+#[cfg(not(feature = "std"))]
+type Compiled = once_cell::race::OnceBox<Option<Regex>>;
 
 pub struct Pattern {
     pub source: String,
@@ -10,16 +18,17 @@ pub struct Pattern {
     pub greedy: bool,
     pub alias: String,
     pub inside: Option<usize>,
-    regex: OnceLock<Option<Regex>>,
+    regex: Compiled,
 }
 
 impl Pattern {
     // Compiled on first use, as most of the 300 languages are never asked for. A pattern
     // regress rejects never matches.
     pub fn regex(&self) -> Option<&Regex> {
-        self.regex
-            .get_or_init(|| Regex::with_flags(&self.source, self.flags).ok())
-            .as_ref()
+        let compile = || Regex::with_flags(&self.source, self.flags).ok();
+        #[cfg(not(feature = "std"))]
+        let compile = || alloc::boxed::Box::new(compile());
+        self.regex.get_or_init(compile).as_ref()
     }
 }
 
@@ -49,7 +58,7 @@ pub struct Listed {
 pub struct Grammars {
     pub patterns: Vec<Pattern>,
     pub grammars: Vec<Grammar>,
-    pub languages: HashMap<String, Language>,
+    pub languages: BTreeMap<String, Language>,
     // As the file lists them: the generator writes each language's own name before its aliases,
     // which is the only place that tells the two apart.
     pub order: Vec<String>,
@@ -139,7 +148,7 @@ fn parse_pattern(item: &str) -> Result<Pattern, String> {
         greedy,
         alias: alias.to_string(),
         inside,
-        regex: OnceLock::new(),
+        regex: Compiled::new(),
     })
 }
 
@@ -187,7 +196,7 @@ impl Grammars {
         }
 
         let count = reader.u16()?;
-        let mut languages = HashMap::new();
+        let mut languages = BTreeMap::new();
         let mut order = Vec::new();
         for _ in 0..count {
             let name = reader.string()?;
@@ -209,7 +218,7 @@ impl Grammars {
         // A name joins the group of the first one before it with the same grammar and display
         // name, which is the language it is an alias of.
         let mut listed = Vec::new();
-        let mut groups = HashMap::new();
+        let mut groups = BTreeMap::new();
         for (name, key) in order.iter().enumerate() {
             let language = &languages[key];
             if language.display_name.is_empty() {
