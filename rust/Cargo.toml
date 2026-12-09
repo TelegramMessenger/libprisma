@@ -8,10 +8,11 @@ description = "Prism.js syntax highlighting over grammars.dat, in Rust"
 publish = false
 
 [dependencies]
-# Upstream regress with three changes that are pending as pull requests (ridiculousfish/regress
-# #223, #224, #225): faster prefix search for patterns that begin with an assertion or a keyword
-# list, and property escapes made optional so their tables can stay out of the binary.
-regress = { git = "https://github.com/UnigramDev/regress", rev = "61699faeeab5e54e4ce9bba8d0e2be8bb2ab7c98", default-features = false, features = ["std"] }
+# Upstream regress with changes not in a release: faster prefix search for patterns that begin
+# with an assertion or a keyword list, and property escapes made optional so their tables can stay
+# out of the binary (pending as ridiculousfish/regress #223, #224, #225), and a backtrack budget
+# that one tokenize call shares across its searches.
+regress = { git = "https://github.com/UnigramDev/regress", rev = "7c02c03a8a8c2fbddb74c167f15c3875247ebb69", default-features = false, features = ["std"] }
 
 [features]
 # The C functions declared in include/prisma.h.

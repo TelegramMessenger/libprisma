@@ -120,3 +120,19 @@ fn shared_between_threads() {
         }
     });
 }
+
+#[test]
+fn quadratic_patterns_stop_at_the_budget() {
+    let highlighter = highlighter();
+    let text = "a".repeat(16384);
+    let tokens = highlighter.tokenize(&text, "javascript");
+    assert_eq!(
+        tokens,
+        [Token {
+            start: 0,
+            len: text.len(),
+            syntax: None,
+            end: 1
+        }]
+    );
+}

@@ -1,5 +1,6 @@
 use crate::Highlighter;
 use crate::grammar::Grammar;
+use regress::BudgetedMatch;
 
 // Nodes are indices into one arena per tokenize call. A node unlinked from its list stays in
 // the arena until the call returns, so a stale index reads an old node, never freed memory.
@@ -123,6 +124,7 @@ struct State<'h> {
     arena: Arena<'h>,
     depth: usize,
     searches_left: usize,
+    backtracks_left: u64,
     searches: Vec<GreedySearch>,
     searches_from: usize,
 }
@@ -151,6 +153,10 @@ const EMBEDDED_LANGUAGE_NAME: &str = "embedded-language-name";
 const MAX_DEPTH: usize = 32;
 const SEARCHES_PER_BYTE: usize = 64;
 const SEARCHES_AT_LEAST: usize = 1024;
+
+// One search can be quadratic in the text on its own, which the count of searches does not bound.
+const BACKTRACKS_PER_BYTE: u64 = 1024;
+const BACKTRACKS_AT_LEAST: u64 = 1 << 20;
 
 impl Highlighter {
     // The token tree as an arena and the head of its top-level list.
@@ -182,6 +188,9 @@ impl Highlighter {
             searches_left: SEARCHES_PER_BYTE
                 .saturating_mul(text.len())
                 .saturating_add(SEARCHES_AT_LEAST),
+            backtracks_left: BACKTRACKS_PER_BYTE
+                .saturating_mul(text.len() as u64)
+                .saturating_add(BACKTRACKS_AT_LEAST),
             searches: Vec::new(),
             searches_from: 0,
         };
@@ -256,7 +265,7 @@ impl Highlighter {
         let search = &state.searches[index];
         if fresh || pos < search.from || (search.found && pos > search.start) {
             state.searches_left = state.searches_left.saturating_sub(1);
-            let result = self.search(pattern, pos, text);
+            let result = self.search(pattern, pos, text, &mut state.backtracks_left);
             let search = &mut state.searches[index];
             search.from = pos;
             match result {
@@ -286,13 +295,18 @@ impl Highlighter {
         pattern_index: usize,
         pos: usize,
         text: &str,
+        backtracks_left: &mut u64,
     ) -> Option<(usize, usize, usize)> {
         let pattern = &self.grammars.patterns[pattern_index];
         let regex = pattern.regex()?;
         if pos > text.len() || !text.is_char_boundary(pos) {
             return None;
         }
-        let found = regex.find_from(text, pos).next()?;
+        // Running out reads as no match; the node loop stops before acting on anything else.
+        let BudgetedMatch::Match(found) = regex.find_from_with_budget(text, pos, backtracks_left)
+        else {
+            return None;
+        };
         let lookbehind = if pattern.lookbehind {
             found
                 .group(1)
@@ -335,8 +349,8 @@ impl Highlighter {
                             }
                         }
 
-                        // Out of searches. It stops here, where no edit to the list is half done.
-                        if state.searches_left == 0 {
+                        // Out of budget. It stops here, where no edit to the list is half done.
+                        if state.searches_left == 0 || state.backtracks_left == 0 {
                             return;
                         }
 
@@ -403,7 +417,7 @@ impl Highlighter {
                                 return;
                             };
                             let Some((start, length, lookbehind)) =
-                                self.search(pattern_index, 0, str)
+                                self.search(pattern_index, 0, str, &mut state.backtracks_left)
                             else {
                                 break 'body;
                             };
