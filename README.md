@@ -1,9 +1,39 @@
-This is a C++ porting of [prism.js](https://github.com/PrismJS/prism) library.
-The code depends on Boost.Regex, as it's a faster and more comprehensive than STD's.
+A port of the [prism.js](https://github.com/PrismJS/prism) highlighter, with two engines that read the same grammars file:
+
+- **Rust**, in `rust/`, on the [regress](https://github.com/ridiculousfish/regress) regex engine, with a C interface in [`rust/include/prisma.h`](rust/include/prisma.h).
+- **C++**, in `libprisma/`, on Boost.Regex, as it's faster and more comprehensive than STD's.
 
 Grammars file is generated from prism.js source code itself, instructions later in the file.
 
-### Key concepts:
+### Rust
+```rust
+let highlighter = libprisma::Highlighter::new(&std::fs::read("libprisma/grammars.dat")?)?;
+for token in highlighter.tokenize(code, "js") {
+    // token.start, token.len <- byte range in `code`
+    // token.syntax <- None for plain text, or the token type (eg "keyword") and its alias
+    // token.end <- index of the first token after this one's children
+}
+```
+Tokens come as one flat list in document order, each followed by its children. `languages()` lists the languages and which are aliases of which, and `language_name()` gives the name to show for one.
+
+From C, depend on the crate from your own static library or DLL with the `c-api` feature, and include `rust/include/prisma.h`:
+```c
+prisma_highlighter* highlighter = prisma_highlighter_new(grammars, grammars_length);
+prisma_tokens* tokens = prisma_tokenize(highlighter, code, code_length, "js", 2);
+const prisma_token* list = prisma_tokens_data(tokens);
+for (size_t i = 0; i < prisma_tokens_count(tokens); i++)
+{
+    // list[i].type <- token type, null data for plain text
+    // list[i].start + list[i].length <- byte range in code
+}
+prisma_tokens_free(tokens);
+prisma_highlighter_free(highlighter);
+```
+A highlighter can be used from several threads at once. Each call has a budget of regex backtracks in proportion to the text, and the text past where it runs out stays plain, so no input can stall it. The `prohibit-unsafe` feature, on by default, keeps regress off its unsafe code.
+
+regress comes from the `telegram` branch of [UnigramDev/regress](https://github.com/UnigramDev/regress) until its changes are released.
+
+### C++
 ```cpp
 string text = ReadFile("grammars.dat");
 m_highlighter = std::make_shared<SyntaxHighlighter>(text);
