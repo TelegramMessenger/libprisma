@@ -1,7 +1,10 @@
 //! Prism.js syntax highlighting over the grammars in `grammars.dat`, with regress for the
 //! regular expressions.
 
+#![deny(unsafe_code)]
+
 #[cfg(feature = "c-api")]
+#[allow(unsafe_code)]
 mod capi;
 mod engine;
 mod grammar;

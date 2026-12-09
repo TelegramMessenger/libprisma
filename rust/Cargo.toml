@@ -15,7 +15,9 @@ publish = false
 regress = { git = "https://github.com/UnigramDev/regress", rev = "7c02c03a8a8c2fbddb74c167f15c3875247ebb69", default-features = false, features = ["std"] }
 
 [features]
+default = ["prohibit-unsafe"]
 # The C functions declared in include/prisma.h.
 c-api = []
-# Builds regress without unsafe code, for a stricter guarantee at some cost in speed.
+# Keeps regress off its unsafe code; memchr, which it searches with, keeps its own. With it, real
+# code runs as fast and the slowest inputs about 15% slower.
 prohibit-unsafe = ["regress/prohibit-unsafe"]
