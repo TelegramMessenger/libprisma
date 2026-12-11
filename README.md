@@ -117,6 +117,7 @@ The new versions will appear in `libprisma/grammars.dat` and `rust/grammars.dat`
 |`Brainfuck`|`brainfuck`|
 |`BrightScript`|`brightscript`|
 |`Bro`|`bro`|
+|`BSL (1C:Enterprise)`|`bsl`,`oscript`|
 |`CFScript`|`cfscript`,`cfc`|
 |`ChaiScript`|`chaiscript`|
 |`CIL`|`cil`|
@@ -129,6 +130,7 @@ The new versions will appear in `libprisma/grammars.dat` and `rust/grammars.dat`
 |`Concurnas`|`concurnas`,`conc`|
 |`Content-Security-Policy`|`csp`|
 |`Cooklang`|`cooklang`|
+|`Coq`|`coq`|
 |`Ruby`|`ruby`,`rb`|
 |`Crystal`|`crystal`|
 |`CSV`|`csv`|
@@ -171,6 +173,7 @@ The new versions will appear in `libprisma/grammars.dat` and `rust/grammars.dat`
 |`GDScript`|`gdscript`|
 |`GEDCOM`|`gedcom`|
 |`gettext`|`gettext`,`po`|
+|`Gherkin`|`gherkin`|
 |`Git`|`git`|
 |`GLSL`|`glsl`|
 |`GN`|`gn`,`gni`|
@@ -210,6 +213,7 @@ The new versions will appear in `libprisma/grammars.dat` and `rust/grammars.dat`
 |`JavaDoc-like`|`javadoclike`|
 |`JavaDoc`|`javadoc`|
 |`Java stack trace`|`javastacktrace`|
+|`Jexl`|`jexl`|
 |`Jolie`|`jolie`|
 |`JQ`|`jq`|
 |`TypeScript`|`typescript`,`ts`|
@@ -222,6 +226,7 @@ The new versions will appear in `libprisma/grammars.dat` and `rust/grammars.dat`
 |`Keepalived Configure`|`keepalived`|
 |`Keyman`|`keyman`|
 |`Kotlin`|`kotlin`,`kotlin`,`kt`,`kts`|
+|`KuMir (КуМир)`|`kumir`,`kum`|
 |`Kusto`|`kusto`|
 |`LaTeX`|`latex`,`latex`,`tex`,`context`|
 |`Latte`|`latte`|
@@ -283,7 +288,9 @@ The new versions will appear in `libprisma/grammars.dat` and `rust/grammars.dat`
 |`Twig`|`twig`|
 |`Pug`|`pug`|
 |`Puppet`|`puppet`|
+|`Pure`|`pure`|
 |`PureBasic`|`purebasic`,`pbfasm`|
+|`PureScript`|`purescript`,`purs`|
 |`Python`|`python`,`py`|
 |`Q#`|`qsharp`,`qs`|
 |`Q (kdb+ database)`|`q`|
@@ -313,6 +320,8 @@ The new versions will appear in `libprisma/grammars.dat` and `rust/grammars.dat`
 |`Solidity (Ethereum)`|`solidity`,`sol`|
 |`Solution file`|`solution-file`,`sln`|
 |`Soy (Closure Template)`|`soy`|
+|`Turtle`|`turtle`,`trig`|
+|`SPARQL`|`sparql`,`rq`|
 |`Splunk SPL`|`splunk-spl`|
 |`SQF: Status Quo Function (Arma 3)`|`sqf`|
 |`Squirrel`|`squirrel`|
@@ -330,6 +339,7 @@ The new versions will appear in `libprisma/grammars.dat` and `rust/grammars.dat`
 |`TAP`|`tap`|
 |`Tcl`|`tcl`|
 |`Template Toolkit 2`|`tt2`|
+|`Tolk`|`tolk`|
 |`TOML`|`toml`|
 |`Tremor`|`tremor`,`tremor`,`trickle`,`troy`|
 |`Type Language`|`tl`|
