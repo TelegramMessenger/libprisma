@@ -1,8 +1,9 @@
 name: Check grammars
 
-# grammars.dat is read by libprisma with Boost and regress, and by the Android client with
-# java.util.regex, so every pattern in it has to mean the same thing to all three. Regenerate
-# the table and hold it to that, rather than waiting for a language to quietly stop highlighting.
+# libprisma/grammars.dat is read by libprisma with Boost and by the Android client with
+# java.util.regex, so every pattern in it has to mean the same thing to both, and the Rust engine
+# has to highlight with rust/grammars.dat as Prism does. Regenerate the tables and hold them to
+# that, rather than waiting for a language to quietly stop highlighting.
 on:
   pull_request:
     paths:
@@ -28,7 +29,7 @@ jobs:
       with:
         node-version: 22
 
-    # the committed table is regenerated on master, so a pull request is checked against what
+    # the committed tables are regenerated on master, so a pull request is checked against what
     # its own components and generate.js produce
     - run: npm ci --ignore-scripts
     - run: npm start
@@ -48,14 +49,18 @@ jobs:
         g++ -std=c++17 -O2 -o tools/probe tools/probe.cpp -lboost_regex
         ./tools/probe libprisma/grammars.dat tools/corpus.txt boost.txt
 
-    - name: Compile every pattern with regress
-      run: cargo run --release --manifest-path rust/Cargo.toml --example probe -- libprisma/grammars.dat tools/corpus.txt regress.txt
-
     - name: Test the Rust engine
       run: cargo test --manifest-path rust/Cargo.toml --features c-api
 
     - name: Test the Rust engine without std
       run: cargo test --manifest-path rust/Cargo.toml --no-default-features --features alloc,prohibit-unsafe,c-api
+
+    - name: Compare the Rust engine with Prism
+      run: |
+        for text in corpus unicode; do
+          cargo run --release --manifest-path rust/Cargo.toml --example tokens -- rust/grammars.dat tools/$text.txt rust-$text.txt
+          node tools/check-prism.js tools/$text.txt rust-$text.txt
+        done
 
     - name: Check Unicode highlighting and recursion
       run: |
@@ -66,12 +71,10 @@ jobs:
 
     - name: Compare what the engines matched
       run: |
-        for engine in boost regress; do
-          if ! diff -u java.txt $engine.txt > engines.diff; then
-            echo "java.util.regex and $engine disagree about what these patterns match."
-            echo "Each line is a pattern index followed by its start:end offsets in tools/corpus.txt."
-            head -40 engines.diff
-            exit 1
-          fi
-        done
-        echo "Boost, regress and java.util.regex agree on every pattern."
+        if ! diff -u java.txt boost.txt > engines.diff; then
+          echo "java.util.regex and Boost disagree about what these patterns match."
+          echo "Each line is a pattern index followed by its start:end offsets in tools/corpus.txt."
+          head -40 engines.diff
+          exit 1
+        fi
+        echo "Boost and java.util.regex agree on every pattern."

@@ -1,0 +1,8 @@
+const имя = приветМир(größe) + obj.naïve; // комментарий
+class Café extends Über { función(a, б) { return "строка 日本語"; } }
+interface Größe<Тип> { поле: number; }
+.größe, #имя { color: red; --цвет: #fff; margin: 0 auto !important }
+<тег атрибут="значение" class='é'>текст &amp; é</тег>
+def привет(x): return мир(x)
+Функция: Given пользователь "имя" When 1 + 2
+"•": ⍵ ← α ≤ 3 × ¬β

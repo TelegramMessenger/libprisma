@@ -1,13 +1,13 @@
-A port of the [prism.js](https://github.com/PrismJS/prism) highlighter, with two engines that read the same grammars file:
+A port of the [prism.js](https://github.com/PrismJS/prism) highlighter, with two engines, each reading a grammars file of its own:
 
-- **Rust**, in `rust/`, on the [regress](https://github.com/ridiculousfish/regress) regex engine, with a C interface in [`rust/include/prisma.h`](rust/include/prisma.h).
-- **C++**, in `libprisma/`, on Boost.Regex, as it's faster and more comprehensive than STD's.
+- **Rust**, in `rust/`, reading `rust/grammars.dat`, on the [regress](https://github.com/ridiculousfish/regress) regex engine, with a C interface in [`rust/include/prisma.h`](rust/include/prisma.h).
+- **C++**, in `libprisma/`, reading `libprisma/grammars.dat`, on Boost.Regex, as it's faster and more comprehensive than STD's.
 
-Grammars file is generated from prism.js source code itself, instructions later in the file.
+Grammars files are generated from prism.js source code itself, instructions later in the file. The C++ one has patterns rewritten for Boost, and leaves out the languages Boost cannot run.
 
 ### Rust
 ```rust
-let highlighter = libprisma::Highlighter::new(&std::fs::read("libprisma/grammars.dat")?)?;
+let highlighter = libprisma::Highlighter::new(&std::fs::read("rust/grammars.dat")?)?;
 for token in highlighter.tokenize(code, "js") {
     // token.start, token.len <- byte range in `code`
     // token.syntax <- None for plain text, or the token type (eg "keyword") and its alias
@@ -63,7 +63,7 @@ Run
 npm install
 npm start
 ```
-The new version of `grammars.dat` will appear in the `libprisma/grammars.dat`.
+The new versions will appear in `libprisma/grammars.dat` and `rust/grammars.dat`.
 
 ### Supported languages
 | Language | Aliases |

@@ -63,3 +63,4 @@
 #*.RTF   diff=astextplain
 libprisma/grammars.json eol=lf
 libprisma/grammars.dat linguist-generated
+rust/grammars.dat linguist-generated

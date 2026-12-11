@@ -1,11 +1,7 @@
 use libprisma::{Highlighter, Token};
 
 fn highlighter() -> Highlighter {
-    let grammars = std::fs::read(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../libprisma/grammars.dat"
-    ))
-    .unwrap();
+    let grammars = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/grammars.dat")).unwrap();
     Highlighter::new(&grammars).unwrap()
 }
 
@@ -46,6 +42,15 @@ fn tokens_name_their_syntax() {
         .find(|token| token.syntax.is_some_and(|syntax| syntax.name == "keyword"))
         .unwrap();
     assert_eq!((keyword.start, keyword.len), (0, 6));
+}
+
+#[test]
+fn names_beyond_ascii() {
+    let highlighter = highlighter();
+    let text = "приветМир();";
+    let tokens = highlighter.tokenize(text, "js");
+    assert_eq!(tokens[0].syntax.unwrap().name, "function");
+    assert_eq!(&text[..tokens[0].len], "приветМир");
 }
 
 #[test]
