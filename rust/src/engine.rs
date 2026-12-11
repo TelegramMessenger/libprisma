@@ -1,7 +1,7 @@
 use crate::Highlighter;
+use crate::grammar::Grammar;
 use alloc::string::String;
 use alloc::vec::Vec;
-use crate::grammar::Grammar;
 use regress::BudgetedMatch;
 
 // Nodes are indices into one arena per tokenize call. A node unlinked from its list stays in

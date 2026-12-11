@@ -15,11 +15,11 @@ mod capi;
 mod engine;
 mod grammar;
 
-use engine::{Kind, NodeId};
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt;
+use engine::{Kind, NodeId};
 use grammar::Grammars;
 
 /// The grammars, loaded once and shared: every method takes `&self`, and a highlighter can be
