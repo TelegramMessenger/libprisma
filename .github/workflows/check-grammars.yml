@@ -1,9 +1,8 @@
 name: Check grammars
 
-# libprisma/grammars.dat is read by libprisma with Boost and by the Android client with
-# java.util.regex, so every pattern in it has to mean the same thing to both, and the Rust engine
-# has to highlight with rust/grammars.dat as Prism does. Regenerate the tables and hold them to
-# that, rather than waiting for a language to quietly stop highlighting.
+# Boost has to take every pattern in libprisma/grammars.dat, and the Rust engine has to highlight
+# with rust/grammars.dat as Prism does. Regenerate the tables and hold them to that, rather than
+# waiting for a language to quietly stop highlighting.
 on:
   pull_request:
     paths:
@@ -34,20 +33,12 @@ jobs:
     - run: npm ci --ignore-scripts
     - run: npm start
 
-    - name: Escapes every engine agrees on
-      run: node tools/check-escapes.js libprisma/grammars.dat
-
-    - name: Compile every pattern with java.util.regex
-      run: |
-        javac -d tools tools/PatternProbe.java
-        java -cp tools PatternProbe libprisma/grammars.dat tools/corpus.txt java.txt
-
     - name: Compile every pattern with Boost
       run: |
         sudo apt-get update
         sudo apt-get install -y libboost-regex-dev
         g++ -std=c++17 -O2 -o tools/probe tools/probe.cpp -lboost_regex
-        ./tools/probe libprisma/grammars.dat tools/corpus.txt boost.txt
+        ./tools/probe libprisma/grammars.dat
 
     - name: Test the Rust engine
       run: cargo test --manifest-path rust/Cargo.toml --features c-api
@@ -68,13 +59,3 @@ jobs:
           tools/check-unicode.cpp libprisma/Highlight.cpp libprisma/LanguageTree.cpp \
           libprisma/SyntaxHighlighter.cpp libprisma/TokenList.cpp -lboost_regex
         ./tools/check-unicode libprisma/grammars.dat
-
-    - name: Compare what the engines matched
-      run: |
-        if ! diff -u java.txt boost.txt > engines.diff; then
-          echo "java.util.regex and Boost disagree about what these patterns match."
-          echo "Each line is a pattern index followed by its start:end offsets in tools/corpus.txt."
-          head -40 engines.diff
-          exit 1
-        fi
-        echo "Boost and java.util.regex agree on every pattern."

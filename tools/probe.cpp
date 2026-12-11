@@ -1,14 +1,8 @@
-// Compiles every pattern of a grammars.dat with Boost, the way libprisma does, and writes down
-// what each one matches in a corpus. PatternProbe.java does the same with java.util.regex and
-// the two files are diffed, which is what holds the table to meaning one thing everywhere.
-//
-// The corpus is deliberately ASCII: Boost matches bytes where java.util.regex matches chars, so
-// anything above U+007F diverges on offsets alone and would drown out the escape bugs.
+// Compiles every pattern of a grammars.dat with Boost, the way libprisma does.
 #include <boost/regex.hpp>
 
 #include "../libprisma/UnicodeEscapes.h"
 
-#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -89,17 +83,13 @@ namespace {
 }
 
 int main(int argc, char** argv) {
-    if (argc < 4) {
-        fprintf(stderr, "usage: probe <grammars.dat> <corpus> <out>\n");
+    if (argc < 2) {
+        fprintf(stderr, "usage: probe <grammars.dat>\n");
         return 2;
     }
 
     const std::vector<Entry> entries = read(readAll(argv[1]));
 
-    std::string corpus = readAll(argv[2]);
-    corpus.erase(std::remove(corpus.begin(), corpus.end(), '\r'), corpus.end());
-
-    std::ofstream out(argv[3], std::ios::binary);
     int failed = 0;
 
     for (size_t i = 0; i < entries.size(); ++i) {
@@ -110,16 +100,7 @@ int main(int argc, char** argv) {
             if (failed++ < 20) {
                 fprintf(stderr, "pattern %zu: %s\n    %.140s\n", i, e.what(), entries[i].source.c_str());
             }
-            continue;
         }
-
-        out << i;
-        auto it = boost::sregex_iterator(corpus.begin(), corpus.end(), re,
-                                         boost::regex_constants::match_not_dot_newline);
-        for (auto end = boost::sregex_iterator(); it != end; ++it) {
-            out << ' ' << it->position() << ':' << (it->position() + it->length());
-        }
-        out << '\n';
     }
 
     printf("compiled %zu of %zu patterns\n", entries.size() - failed, entries.size());

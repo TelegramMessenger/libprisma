@@ -50,63 +50,8 @@ function loadLocalLanguage(path, code, title, alias) {
     }
 }
 
-// Spell out the constructs whose meaning differs between regex engines, so one table can
-// serve all of them. java.util.regex reads a [ inside a character class as the start of a
-// nested class, requires a { outside one to open a quantifier, reads \0 as the start of an
-// octal escape, and reads \v as the whole vertical whitespace class rather than as U+000B.
-// All four rewrites are no-ops for ECMAScript and for Boost, which is what libprisma
-// compiles the patterns with.
-const QUANTIFIER = /^\{\d+(?:,\d*)?\}/
-
-function normalizeEscapes(pattern) {
-    let result = ''
-    let inClass = false
-
-    for (let i = 0; i < pattern.length; i++) {
-        const c = pattern[i]
-
-        if (c === '\\') {
-            if (pattern[i + 1] === '0' && !/[0-7]/.test(pattern[i + 2] || '')) {
-                result += '\\x00'
-            } else if (pattern[i + 1] === 'v') {
-                result += '\\x0B'
-            } else {
-                result += pattern.substr(i, 2)
-            }
-            i++
-            continue
-        }
-
-        if (inClass) {
-            if (c === '[') {
-                result += '\\['
-                continue
-            }
-            // && is set intersection in java.util.regex
-            if (c === '&' && pattern[i + 1] === '&') {
-                result += '\\&\\&'
-                i++
-                continue
-            }
-            if (c === ']') {
-                inClass = false
-            }
-        } else if (c === '[') {
-            inClass = true
-        } else if (c === '{' && !QUANTIFIER.test(pattern.substr(i))) {
-            result += '\\{'
-            continue
-        }
-
-        result += c
-    }
-
-    return result
-}
-
-// A character written literally in a grammar - BQN's •, APL's ⍵ - has to reach the readers as
-// an escape rather than as itself: they disagree about what the bytes of a pattern mean, and
-// \uXXXX is the one spelling all of them read as a code point. An astral character is two code
+// A character written literally in a grammar - BQN's •, APL's ⍵ - has to reach the C++ engine as
+// an escape, the only spelling UnicodeEscapes.h widens to bytes. An astral character is two code
 // units here, so it becomes a surrogate pair, which UnicodeEscapes.h puts back together.
 function escapeNonAscii(pattern) {
     if (!/[^\x00-\x7F]/.test(pattern)) {
@@ -224,7 +169,7 @@ const EXTENSIONS = {
     htaccess: 'apacheconf',
 }
 
-// What Boost and java.util.regex cannot compile, with the patterns rewritten as they are for them.
+// What Boost cannot compile, with the patterns rewritten as they are for them.
 const UNSUPPORTED = [
     "bsl",
     "coq",
@@ -259,7 +204,7 @@ function sanitize(pattern) {
     pattern = pattern.replaceAll("|[])", ")");
     pattern = pattern.replaceAll(":[]", ":");
 
-    return escapeNonAscii(normalizeEscapes(pattern))
+    return escapeNonAscii(pattern)
 }
 
 async function load() {
@@ -588,7 +533,7 @@ async function main() {
     await load()
 
     console.log("Processing...")
-    // Read with Boost and java.util.regex.
+    // Read with Boost.
     await saveBlob(generate(sanitize, UNSUPPORTED), "libprisma/grammars.dat")
     // Read with the Rust engine, which takes Prism's patterns as they are.
     await saveBlob(generate(pattern => pattern, []), "rust/grammars.dat")

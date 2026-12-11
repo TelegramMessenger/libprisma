@@ -9,8 +9,7 @@ namespace libprisma
     // Boost matches over bytes and does not read a \uXXXX escape at all: a pattern holding one
     // simply never matches. Spell every escape as the bytes of its UTF-8 encoding instead, and
     // where one sits inside a character class - whose members have to be a single byte each -
-    // lift it out into an alternation. This belongs here rather than in grammars.dat, which
-    // keeps the \u spelling for the clients that match over UTF-16 and read it correctly.
+    // lift it out into an alternation.
 
     inline bool isHexDigit(char c)
     {
