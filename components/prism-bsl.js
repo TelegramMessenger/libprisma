@@ -1,7 +1,7 @@
 /**
  * BSL, the language of 1C:Enterprise and OneScript, replacing Prism's grammar. It is the grammar
- * of https://github.com/PrismJS/prism/pull/4286, which extends Prism's for Prism 2, put back in
- * the form of a Prism 1 component until Prism has it.
+ * of Prism 2, as https://github.com/PrismJS/prism/pull/4286 extended it, put back in the form of
+ * a Prism 1 component, which is what libprisma is built from.
  */
 (function (Prism) {
 	Prism.languages.bsl = (function () {
@@ -15,12 +15,13 @@
 			'\\w\\u0400-\\u0484\\u0487-\\u052f\\u1d2b\\u1d78\\u2de0-\\u2dff\\ua640-\\ua69f\\ufe2e\\ufe2f';
 
 		/**
-		 * A pattern for the given words, matching any of them only as a whole word, in any case.
+		 * A pattern for the given words, matching any of them only as a whole word, in any case,
+		 * and not after a dot, where a word is the name of a member, whatever word it is.
 		 *
 		 * @param {string} words
 		 */
 		const wholeWords = words => ({
-			pattern: RegExp(`(^|[^${letter}])(?:${words})(?![${letter}])`, 'i'),
+			pattern: RegExp(`(^|[^.${letter}])(?:${words})(?![${letter}])`, 'i'),
 			lookbehind: true,
 		});
 
@@ -29,8 +30,10 @@
 		const keywordsEN =
 			'addhandler|async|await|break|continue|do|each|else|elseif|elsif|enddo|endfunction|endif|endprocedure|endtry|except|execute|export|for|function|goto|if|in|new|procedure|raise|removehandler|return|then|to|try|val|var|while';
 
-		// A name, which is no keyword
-		const name = `(?!(?:${keywordsRU}|${keywordsEN})(?![${letter}]))(?!\\d)[${letter}]+`;
+		const operators = 'и|или|не|and|not|or';
+
+		// A name, which is no keyword and no operator
+		const name = `(?!(?:${keywordsRU}|${keywordsEN}|${operators})(?![${letter}]))(?!\\d)[${letter}]+`;
 
 		// The global context, as the TextMate grammar of https://github.com/1c-syntax/1c-syntax
 		// (MIT) lists it. Its procedures and functions, highlighted where they are called:
@@ -40,7 +43,7 @@
 			'СтрНайти|StrFind|ВРег|Upper|НРег|Lower|ТРег|Title|Символ|Char|КодСимвола|CharCode',
 			'ПустаяСтрока|IsBlankString|СтрЗаменить|StrReplace|СтрЧислоСтрок|StrLineCount',
 			'СтрПолучитьСтроку|StrGetLine|СтрЧислоВхождений|StrOccurrenceCount|СтрСравнить',
-			'StrCompare|СтрНачинаетсяС|StrStartWith|СтрЗаканчиваетсяНа|StrEndsWith|СтрРазделить',
+			'StrCompare|СтрНачинаетсяС|StrStartsWith|СтрЗаканчиваетсяНа|StrEndsWith|СтрРазделить',
 			'StrSplit|СтрСоединить|StrConcat',
 			// Функции работы со значениями типа Число
 			'Цел|Int|Окр|Round|ACos|ASin|ATan|Cos|Exp|Log|Log10|Pow|Sin|Sqrt|Tan',
@@ -52,6 +55,10 @@
 			'КонецМинуты|EndOfMinute|КонецНедели|EndOfWeek|КонецЧаса|EndOfHour|НеделяГода',
 			'WeekOfYear|ДеньГода|DayOfYear|ДеньНедели|WeekDay|ТекущаяДата|CurrentDate',
 			'ДобавитьМесяц|AddMonth',
+			// Функции работы со значениями типа Тип
+			'Тип|Type|ТипЗнч|TypeOf',
+			// Функции преобразования значений
+			'Булево|Boolean|Число|Number|Строка|String|Дата|Date',
 			// Процедуры и функции интерактивной работы
 			'ПоказатьВопрос|ShowQueryBox|Вопрос|DoQueryBox|ПоказатьПредупреждение|ShowMessageBox',
 			'Предупреждение|DoMessageBox|Сообщить|Message|ОчиститьСообщения|ClearMessages',
@@ -226,6 +233,8 @@
 			// Процедуры и функции работы со стандартным интерфейсом OData
 			'УстановитьСоставСтандартногоИнтерфейсаOData|SetStandardODataInterfaceContent',
 			'ПолучитьСоставСтандартногоИнтерфейсаOData|GetStandardODataInterfaceContent',
+			// Процедуры и функции работы с двоичными данными
+			'СоединитьБуферыДвоичныхДанных|ConcatBinaryDataBuffers',
 			// Прочие процедуры и функции
 			'Мин|Min|Макс|Max|ОписаниеОшибки|ErrorDescription|Вычислить|Eval|ИнформацияОбОшибке',
 			'ErrorInfo|Base64Значение|Base64Value|Base64Строка|Base64String',
@@ -286,24 +295,34 @@
 		// The global context is not a member of another object: a name after . is not in it.
 		const notMember = `(^|[^.${letter}])`;
 
+		// A word called, before (, ahead. Checked before a long list of names, it spares the
+		// engine from trying every name of the list on every word that is not called.
+		const called = `(?=[${letter}]+\\s*\\()`;
+		const calledInQuery = `(?=[${letter}]+[\\s|]*\\()`;
+
 		// The query language, after 1c-syntax as well. Words of more than one, such as
-		// УПОРЯДОЧИТЬ ПО, are one keyword.
+		// УПОРЯДОЧИТЬ ПО, are one keyword, also where they are on lines of their own: what
+		// is between them may hold the | a line of the string starts with.
+		const gap = '[\\s|]+';
 		const queryKeywords = [
 			'выбрать|select|разрешенные|allowed|различные|distinct|первые|top|как|as',
 			'пустаятаблица|emptytable|поместить|into|уничтожить|drop|из|from|где|where',
-			'(?:левое|правое|полное)\\s+(?:внешнее\\s+)?соединение|(?:внутреннее\\s+)?соединение',
-			'(?:left|right|full)\\s+(?:outer\\s+)?join|(?:inner\\s+)?join',
-			'сгруппировать\\s+по(?:\\s+группирующим\\s+наборам)?|group\\s+by(?:\\s+grouping\\s+set)?',
-			'имеющие|having|объединить(?:\\s+все)?|union(?:\\s+all)?|упорядочить\\s+по|order\\s+by',
-			'автоупорядочивание|autoorder|итоги|totals|по(?:\\s+общие)?|by(?:\\s+overall)?',
-			'(?:только\\s+)?иерархия|(?:only\\s+)?hierarchy|периодами|periods|индексировать|index',
-			'выразить|cast|возр|asc|убыв|desc|для\\s+изменения|for\\s+update(?:\\s+of)?',
+			`(?:левое|правое|полное)${gap}(?:внешнее${gap})?соединение|(?:внутреннее${gap})?соединение`,
+			`(?:left|right|full)${gap}(?:outer${gap})?join|(?:inner${gap})?join`,
+			`сгруппировать${gap}по(?:${gap}группирующим${gap}наборам)?`,
+			`group${gap}by(?:${gap}grouping${gap}sets)?`,
+			`имеющие|having|объединить(?:${gap}все)?|union(?:${gap}all)?`,
+			`упорядочить${gap}по|order${gap}by`,
+			`автоупорядочивание|autoorder|итоги|totals|по(?:${gap}общие)?|by(?:${gap}overall)?`,
+			`(?:только${gap})?иерархия|(?:only${gap})?hierarchy|периодами|periods`,
+			`индексировать(?:${gap}по(?:${gap}наборам)?)?|index(?:${gap}by(?:${gap}sets)?)?`,
+			`выразить|cast|возр|asc|убыв|desc|для${gap}изменения|for${gap}update(?:${gap}of)?`,
 			'спецсимвол|escape|сгруппированопо|groupedby',
 			'выбор|case|когда|when|тогда|then|иначе|else|конец|end',
 		].join('|');
 		const queryOperators = [
-			'не|not|и|and|или|or|в\\s+иерархии|in\\s+hierarchy|в|in|между|between',
-			'есть(?:\\s+не)?\\s+null|is(?:\\s+not)?\\s+null|подобно|like',
+			`не|not|и|and|или|or|в${gap}иерархии|in${gap}hierarchy|в|in|между|between`,
+			`есть(?:${gap}не)?${gap}null|is(?:${gap}not)?${gap}null|подобно|like`,
 		].join('|');
 		const queryFunctions = [
 			'значение|value|датавремя|datetime|тип|type',
@@ -326,9 +345,17 @@
 		].join('|');
 
 		const query = {
-			// within the string, which spells a quote "" and goes on across lines after |
-			'comment': /\/\/(?:""|[^"\r\n])*/,
-			'string': /""[^"]*""/,
+			// within the string, which spells a quote "" and goes on across lines after |.
+			// Comments and strings are greedy both, so that whichever starts first wins: // in a
+			// string is no comment, and "" in a comment is no string.
+			'comment': {
+				pattern: /\/\/(?:""|[^"\r\n])*/,
+				greedy: true,
+			},
+			'string': {
+				pattern: /""[^"]*""/,
+				greedy: true,
+			},
 			'variable': RegExp(`&[${letter}]+`),
 			// before the keywords, so that КАК is still there for ССЫЛКА to see
 			'operator': [
@@ -336,7 +363,7 @@
 				// ССЫЛКА, which is also the name of a field, as in Товары.Ссылка КАК Ссылка
 				{
 					pattern: RegExp(
-						`(^|[^.${letter}])(?<!(?:как|as)\\s+)(?:ссылка|refs)(?![${letter}])`,
+						`(^|[^.${letter}])(?<!(?:как|as)${gap})(?:ссылка|refs)(?![${letter}])`,
 						'i'
 					),
 					lookbehind: true,
@@ -346,14 +373,21 @@
 			'keyword': wholeWords(queryKeywords),
 			'boolean': wholeWords('истина|ложь|true|false'),
 			'constant': wholeWords('неопределено|undefined|null'),
+			// The parenthesis after a function or a type may be on the next line of the string,
+			// after the | it starts with.
 			'builtin': {
-				// eslint-disable-next-line regexp/sort-alternatives -- queryFunctions kept in groups
-				pattern: RegExp(`${notMember}(?:${queryFunctions})(?=\\s*\\()`, 'i'),
+				pattern: RegExp(
+					// eslint-disable-next-line regexp/sort-alternatives -- queryFunctions kept in groups
+					`${notMember}${calledInQuery}(?:${queryFunctions})(?=[\\s|]*\\()`,
+					'i'
+				),
 				lookbehind: true,
 			},
+			// A type, which stands before or after a parenthesis, as in ВЫРАЗИТЬ(А КАК Число) or
+			// ТИП(Строка). An alias may have the name of a type too, as in КАК Дата, and is none.
 			'class-name': {
 				pattern: RegExp(
-					`${notMember}(?:число|number|строка|string|дата|date|булево|boolean)(?![${letter}])`,
+					`${notMember}(?:число|number|строка|string|дата|date|булево|boolean)(?=[\\s|]*[()])`,
 					'i'
 				),
 				lookbehind: true,
@@ -367,23 +401,25 @@
 
 		return {
 			'comment': /\/\/.*/,
-			// A string that holds a query, highlighted in the query language. Greedy, as is a
-			// string, so that // in it starts no comment of the code around it.
-			'query': {
-				pattern: RegExp(
-					`"(?=[\\s|]*(?:выбрать|select)(?![${letter}]))(?:[^"]|"")*"(?!")`,
-					'i'
-				),
-				greedy: true,
-				alias: 'string',
-				inside: query,
-			},
 			'string': [
 				// Строки
 				// Strings
 				{
 					pattern: /"(?:[^"]|"")*"(?!")/,
 					greedy: true,
+					// A query is looked for only inside a string, from its start. As a token of
+					// its own, greedy too, it went on looking for the next query through the
+					// rest of the text each time a string took back what a comment had taken,
+					// as it does for each // in a string.
+					inside: {
+						'query': {
+							pattern: RegExp(
+								`^"(?=[\\s|]*(?:выбрать|select)(?![${letter}]))[\\s\\S]+`,
+								'i'
+							),
+							inside: query,
+						},
+					},
 				},
 				// Дата и время
 				// Date & time
@@ -418,31 +454,16 @@
 					lookbehind: true,
 				},
 			],
-			'boolean': [
-				// RU
-				wholeWords('истина|ложь'),
-				// EN
-				/\b(?:false|true)\b/i,
-			],
-			'constant': [
-				// RU
-				wholeWords('неопределено'),
-				// EN
-				/\b(?:null|undefined)\b/i,
-			],
-			'keyword': [
-				// RU
-				wholeWords(keywordsRU),
-				{
-					// EN
-					pattern: RegExp(`\\b(?:${keywordsEN})\\b`, 'i'),
-				},
-			],
+			// The words below, in Russian and in English alike, are whole words: \b would take
+			// Null in ЕстьNull for one, as it sees no word in the Cyrillic letters before it.
+			'boolean': wholeWords('истина|ложь|false|true'),
+			'constant': wholeWords('неопределено|null|undefined'),
+			'keyword': wholeWords(`${keywordsRU}|${keywordsEN}`),
 			'builtin': [
 				// The procedures and functions of the global context, where they are called
 				{
 					// eslint-disable-next-line regexp/sort-alternatives -- globalFunctions kept in the groups of 1c-syntax
-					pattern: RegExp(`${notMember}(?:${globalFunctions})(?=\\s*\\()`, 'i'),
+					pattern: RegExp(`${notMember}${called}(?:${globalFunctions})(?=\\s*\\()`, 'i'),
 					lookbehind: true,
 				},
 				// The other properties of the global context
@@ -452,10 +473,17 @@
 				},
 			],
 			// A procedure or function, where it is declared or called: a name before (
-			'function': {
-				pattern: RegExp(`(^|[^${letter}])${name}(?=\\s*\\()`, 'i'),
-				lookbehind: true,
-			},
+			'function': [
+				// A method, after a dot, which may have the name of a keyword, as Выполнить
+				{
+					pattern: RegExp(`(\\.\\s*)(?!\\d)[${letter}]+(?=\\s*\\()`),
+					lookbehind: true,
+				},
+				{
+					pattern: RegExp(`(^|[^${letter}])${called}${name}(?=\\s*\\()`, 'i'),
+					lookbehind: true,
+				},
+			],
 			'number': {
 				pattern: RegExp(
 					`(^(?=\\d)|[^${letter}])(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:E[+-]?\\d+)?`,
@@ -463,15 +491,7 @@
 				),
 				lookbehind: true,
 			},
-			'operator': [
-				/[<>+\-*/]=?|[%=]/,
-				// RU
-				wholeWords('и|или|не'),
-				// EN
-				{
-					pattern: /\b(?:and|not|or)\b/i,
-				},
-			],
+			'operator': [/[<>+\-*/]=?|[%=]/, wholeWords(operators)],
 			'punctuation': /\(\.|\.\)|[()\[\]:;,.]/,
 			'directive': [
 				// Теги препроцессора вида &Клиент, &Сервер, ...
