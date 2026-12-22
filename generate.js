@@ -222,6 +222,7 @@ async function load() {
     // Changes to Prism's own grammars
     include(fs.readFileSync('./components/prism-diff-embedded.js'))
     include(fs.readFileSync('./components/prism-kotlin.js'))
+    include(fs.readFileSync('./components/prism-bsl.js'))
 }
 
 function generate(rewrite, unsupported) {
